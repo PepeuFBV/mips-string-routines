@@ -80,19 +80,15 @@ strncat: #takes 2 strings and appends n characters of the second to the end of t
 	
 	add $s0, $s0, $a0 #s0 = end position of string 1
 	
-	beq $a2, $0, end_strncat #if n == 0, go to the end
-	lb $s1, 0($a1) #load the first character of string 2
-	sb $s1, 0($s0) #store it at the end position of string 1
-	
-	addi $a2, $a2, -1 #subtract 1 from n because the counter starts at 0
+	blez $a2, end_strncat #if n <= 0, append nothing
 	addi $t0, $0, 0 #counter
 	loop_strncat:
+		beq $t0, $a2, end_strncat #check whether counter == n (length to copy)
+		lb $s1, 0($a1) #next character of string 2
+		beq $s1, $0, end_strncat #stop at the end of string 2
+		sb $s1, 0($s0) #store the character at s0
 		addi $s0, $s0, 1 #next byte
 		addi $a1, $a1, 1 #next byte
-		
-		lb $s1, 0($a1) #next character of string 2
-		beq $t0, $a2, end_strncat #check whether counter == n (length to copy)
-		sb $s1, 0($s0) #store the character at s0
 		addi $t0, $t0, 1 #counter + 1
 		j loop_strncat
 		

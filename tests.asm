@@ -78,6 +78,26 @@
 	name_n4_low: .asciiz "strncpy n=4 keeps the canary before the destination"
 	name_n4_high: .asciiz "strncpy n=4 keeps the canary after the destination"
 
+	#extra images for strncat
+	img_abc: .ascii "ZZZZabc\0xxxxZZZZ"
+	img_c: .ascii "ZZZZc\0xxxxxxZZZZ"
+	name_ncat_short_return: .asciiz "strncat \"ab\" + \"cd\" n=1 returns the destination address"
+	name_ncat_short_mem: .asciiz "strncat \"ab\" + \"cd\" n=1 leaves the expected bytes and canaries"
+	name_ncat_exact_return: .asciiz "strncat \"ab\" + \"cd\" n=2 returns the destination address"
+	name_ncat_exact_mem: .asciiz "strncat \"ab\" + \"cd\" n=2 leaves the expected bytes and canaries"
+	name_ncat_long_return: .asciiz "strncat \"ab\" + \"cd\" n=5 returns the destination address"
+	name_ncat_long_mem: .asciiz "strncat \"ab\" + \"cd\" n=5 leaves the expected bytes and canaries"
+	name_ncat_zero_return: .asciiz "strncat \"ab\" + \"cd\" n=0 returns the destination address"
+	name_ncat_zero_mem: .asciiz "strncat \"ab\" + \"cd\" n=0 leaves the expected bytes and canaries"
+	name_ncat_empty_src_return: .asciiz "strncat \"ab\" + \"\" n=5 returns the destination address"
+	name_ncat_empty_src_mem: .asciiz "strncat \"ab\" + \"\" n=5 leaves the expected bytes and canaries"
+	name_ncat_empty_dest_return: .asciiz "strncat \"\" + \"cd\" n=1 returns the destination address"
+	name_ncat_empty_dest_mem: .asciiz "strncat \"\" + \"cd\" n=1 leaves the expected bytes and canaries"
+	name_ncat_full_return: .asciiz "strncat of two 31-byte strings into 64 bytes n=1000 returns the destination address"
+	name_ncat_full_mem: .asciiz "strncat of two 31-byte strings into 64 bytes n=1000 leaves the expected bytes and canaries"
+	name_ncat_negative_return: .asciiz "strncat \"ab\" + \"cd\" n=-1 returns the destination address"
+	name_ncat_negative_mem: .asciiz "strncat \"ab\" + \"cd\" n=-1 leaves the expected bytes and canaries"
+
 	msg_ok: .asciiz "ok - "
 	msg_not_ok: .asciiz "not ok - "
 	msg_expected: .asciiz ": expected "
@@ -197,6 +217,15 @@
 	test_strncpy (2, expected_n2, name_n2_return, name_n2_dest, name_n2_low, name_n2_high)
 	test_strncpy (0, expected_n0, name_n0_return, name_n0_dest, name_n0_low, name_n0_high)
 	test_strncpy (4, expected_n4, name_n4_return, name_n4_dest, name_n4_low, name_n4_high)
+
+	test_concat (strncat, img_ab, 16, src_cd, 1, img_abc, name_ncat_short_return, name_ncat_short_mem)
+	test_concat (strncat, img_ab, 16, src_cd, 2, img_abcd, name_ncat_exact_return, name_ncat_exact_mem)
+	test_concat (strncat, img_ab, 16, src_cd, 5, img_abcd, name_ncat_long_return, name_ncat_long_mem)
+	test_concat (strncat, img_ab, 16, src_cd, 0, img_ab, name_ncat_zero_return, name_ncat_zero_mem)
+	test_concat (strncat, img_ab, 16, src_empty, 5, img_ab, name_ncat_empty_src_return, name_ncat_empty_src_mem)
+	test_concat (strncat, img_empty, 16, src_cd, 1, img_c, name_ncat_empty_dest_return, name_ncat_empty_dest_mem)
+	test_concat (strncat, img_a31, 72, src_b31, 1000, img_a31_b31, name_ncat_full_return, name_ncat_full_mem)
+	test_concat (strncat, img_ab, 16, src_cd, 0xffffffff, img_ab, name_ncat_negative_return, name_ncat_negative_mem) #n=-1
 
 	lw $t0, failures
 	bne $t0, $0, exit_fail
