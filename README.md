@@ -2,18 +2,6 @@
 
 MIPS assembly implementations of the string routines `strlen`, `strcmp`, `strcat`, `strncat` and `strncpy` (in `string.asm`), plus an interactive menu program that calls them (`main.asm`). The code runs in the [MARS](https://github.com/dpetersanderson/MARS) simulator.
 
-## Repository structure
-
-| Path                          | Contents                                                                 |
-|-------------------------------|--------------------------------------------------------------------------|
-| `string.asm`                  | The five routines. It has no `main`, so other programs include it.       |
-| `main.asm`                    | The menu program. It includes `string.asm`.                              |
-| `tests.asm`                   | Tests for the routines. It includes `string.asm`.                        |
-| `run-tests.sh`                | Runs `tests.asm` and the menu checks.                                    |
-| `.devcontainer/`              | Dev container. `Dockerfile` installs MARS 4.6 and the `mars` command.    |
-| `.github/workflows/tests.yml` | CI workflow that runs `run-tests.sh` in the dev container image.         |
-| `LICENSE`, `README.md`        | License and this document.                                               |
-
 ## Running
 
 In the dev container (`.devcontainer/`), a `mars` command runs MARS 4.6 in command-line mode only:
