@@ -22,7 +22,7 @@ In the MARS GUI, enable the setting that initializes the program counter to the 
 
 ## Menu
 
-The program prints a menu with these options. Its prompts and messages are in Portuguese. Each string is read into a 16-byte buffer, so it is limited to 15 characters.
+The program prints a menu with these options. Each string is read into a 16-byte buffer, so it is limited to 15 characters.
 
 | Option | Routine   | Input                    |
 |--------|-----------|--------------------------|
