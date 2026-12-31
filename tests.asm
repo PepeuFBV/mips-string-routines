@@ -5,6 +5,7 @@
 	str_empty: .asciiz ""
 	str_ab: .asciiz "ab"
 	str_abc: .asciiz "abc"
+	str_abc_newline: .asciiz "abc\n"
 
 	# The destination sits between two canaries, so keep these three lines together
 	canary_low: .byte 0x5a, 0x5a, 0x5a, 0x5a
@@ -17,6 +18,9 @@
 	expected_n0: .asciiz "xxxxx"
 	expected_n4: .byte 'a', 'b', 'c', 0, 'x', 0
 
+	name_len_empty: .asciiz "strlen(\"\") returns 0"
+	name_len_abc: .asciiz "strlen(\"abc\") returns 3"
+	name_len_newline: .asciiz "strlen(\"abc\\n\") returns 4, counting the newline"
 	name_cmp_equal: .asciiz "strcmp(\"abc\", \"abc\") returns 0"
 	name_cmp_empty: .asciiz "strcmp(\"\", \"\") returns 0"
 	name_cmp_shorter: .asciiz "strcmp(\"ab\", \"abc\") returns -1"
@@ -44,6 +48,16 @@
 	msg_newline: .asciiz "\n"
 
 	failures: .word 0
+
+# Calls strlen on a string and asserts its return value
+.macro test_strlen (%string, %expected, %name)
+	la $a0, %string
+	jal strlen
+	move $a0, $v0
+	li $a1, %expected
+	la $a2, %name
+	jal assert_eq
+.end_macro
 
 # Calls strcmp on two strings and asserts its return value
 .macro test_strcmp (%first, %second, %expected, %name)
@@ -91,6 +105,10 @@
 
 .text
 	main:
+	test_strlen (str_empty, 0, name_len_empty)
+	test_strlen (str_abc, 3, name_len_abc)
+	test_strlen (str_abc_newline, 4, name_len_newline)
+
 	test_strcmp (str_abc, str_abc, 0, name_cmp_equal)
 	test_strcmp (str_empty, str_empty, 0, name_cmp_empty)
 	test_strcmp (str_ab, str_abc, 0xffffffff, name_cmp_shorter) #-1, MARS rejects a minus sign in a macro argument
