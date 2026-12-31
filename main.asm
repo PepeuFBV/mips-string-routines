@@ -135,6 +135,13 @@
 		
 	call_strncpy:
 		
+		#clear input1 so no byte of an earlier run can follow the copy
+		li $t0, 64
+		loop_clear_input1:
+			addi $t0, $t0, -1
+			sb $0, input1($t0)
+			bgtz $t0, loop_clear_input1
+		
 		#print the prompt for string 1 and read it
 		la $a0, msg_prompt1
 		la $a1, input1
@@ -150,6 +157,10 @@
 		jal read_int
 		addi $a2, $v0, 0
 		
+		blt $a2, 64, copy_strncpy #cap n at 63 so padding stays in input1 and its last byte stays '\0'
+		li $a2, 63
+		
+		copy_strncpy:
 		la $a0, input1 #put the address of string 1 in a0
 		la $a1, input2 #put the address of string 2 in a1
 		jal strncpy #call strncpy

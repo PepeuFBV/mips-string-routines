@@ -104,24 +104,20 @@ strncat: #takes 2 strings and appends n characters of the second to the end of t
 	jr $ra
 	
 	
-strncpy: #takes 2 strings and copies n characters of string 2 to the start of string 1
+strncpy: #copies n bytes of string 2 into string 1, padding with '\0' once string 2 ends (uses t0,t1)
 	
+	addi $v0, $a0, 0 #return string 1
+	blez $a2, end_strncpy #if n <= 0, write nothing
 	addi $t0, $0, 0 #counter = t0
-	loop_strncpy: #stops only when counter == n
-		beq $t0, $a2, end_strncpy #if counter == n, go to the end
-		
-		lb $t1, 0($a1) #load a character of string 2
+	loop_strncpy:
+		lb $t1, 0($a1) #next character of string 2
 		sb $t1, 0($a0) #store the character in string 1
-	
-		addi $a1,$a1, 1 #next byte
-		addi $a0, $a0, 1 #next byte
+		beq $t1, $0, next_strncpy #stay on the '\0', so the remaining bytes are zeros
+		addi $a1, $a1, 1 #next byte of string 2
+	next_strncpy:
+		addi $a0, $a0, 1 #next byte of string 1
 		addi $t0, $t0, 1 #counter++
-		j loop_strncpy
+		bne $t0, $a2, loop_strncpy #repeat until counter == n
 	
 	end_strncpy:
-	mul $t0, $t0, -1 #negate the counter to get back to the start of string 1
-	add $a0, $a0, $t0 #go back to the start of the string using -counter
-
-	addi $v0, $a0, 0 #load the new string 1 into v0
-
 	jr $ra
