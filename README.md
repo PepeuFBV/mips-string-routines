@@ -33,6 +33,16 @@ The program prints a menu with these options. Each string is read into a 16-byte
 | 4      | `strncat` | strings 1 and 2, then n  |
 | 5      | `strncpy` | strings 1 and 2, then n  |
 
+## Tests
+
+In the dev container:
+
+```sh
+./run-tests.sh
+```
+
+It runs the routine tests in `tests.asm` and a few checks of the menu program. GitHub Actions runs the same script on pull requests and on pushes to `main`.
+
 ## Known issues
 
 - [#3](https://github.com/PepeuFBV/mips-string-routines/issues/3): the program needs `sm` (see above). An invalid menu option runs `strlen`. `strlen` assumes a trailing newline and subtracts one, so a 15-character input is reported as 14, and `strcat` and `strncat` overwrite the last character of a 15-character first string.
