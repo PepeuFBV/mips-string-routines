@@ -43,7 +43,6 @@ It runs the routine tests in `tests.asm` and a few checks of the menu program. G
 
 ## Known issues
 
-- [#5](https://github.com/PepeuFBV/mips-string-routines/issues/5): `strcat` copies bytes past the source terminator when the source is empty. `strncat` does not stop at the source terminator, so it copies past it when n is larger than the source, and it does not handle n < 0.
 - [#6](https://github.com/PepeuFBV/mips-string-routines/issues/6): `strncpy` does not zero-pad the destination, reads past the source terminator when n is larger than the source, and does not handle n < 0.
 
 ## License
