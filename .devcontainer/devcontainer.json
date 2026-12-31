@@ -1,0 +1,6 @@
+{
+  "name": "mips-string-routines",
+  "build": {
+    "dockerfile": "Dockerfile"
+  }
+}
