@@ -6,6 +6,16 @@
 	str_ab: .asciiz "ab"
 	str_abc: .asciiz "abc"
 	str_abc_newline: .asciiz "abc\n"
+	str_a: .asciiz "a"
+	str_b: .asciiz "b"
+	str_abd: .asciiz "abd"
+	str_byte_7f: .byte 0x7f, 0
+	str_byte_80: .byte -128, 0 #0x80, MARS warns on the hex form
+	#equal strings in separate copies, each followed by a different byte to catch reads past the terminator
+	str_abc_x: .byte 'a', 'b', 'c', 0, 'x', 0
+	str_abc_y: .byte 'a', 'b', 'c', 0, 'y', 0
+	str_empty_x: .byte 0, 'x', 0
+	str_empty_y: .byte 0, 'y', 0
 
 	# The destination sits between two canaries, so keep these three lines together
 	canary_low: .byte 0x5a, 0x5a, 0x5a, 0x5a
@@ -25,6 +35,14 @@
 	name_cmp_empty: .asciiz "strcmp(\"\", \"\") returns 0"
 	name_cmp_shorter: .asciiz "strcmp(\"ab\", \"abc\") returns -1"
 	name_cmp_longer: .asciiz "strcmp(\"abc\", \"ab\") returns 1"
+	name_cmp_less: .asciiz "strcmp(\"abc\", \"abd\") returns -1"
+	name_cmp_greater: .asciiz "strcmp(\"abd\", \"abc\") returns 1"
+	name_cmp_first_greater: .asciiz "strcmp(\"b\", \"abc\") returns 1, the first byte outweighs the length"
+	name_cmp_first_less: .asciiz "strcmp(\"abc\", \"b\") returns -1, the first byte outweighs the length"
+	name_cmp_empty_first: .asciiz "strcmp(\"\", \"a\") returns -1"
+	name_cmp_empty_second: .asciiz "strcmp(\"a\", \"\") returns 1"
+	name_cmp_high_first: .asciiz "strcmp(\"\\x80\", \"\\x7f\") returns 1, bytes are unsigned"
+	name_cmp_high_second: .asciiz "strcmp(\"a\", \"\\x80\") returns -1, bytes are unsigned"
 	name_n2_return: .asciiz "strncpy n=2 returns the destination address"
 	name_n2_dest: .asciiz "strncpy n=2 copies two bytes only"
 	name_n2_low: .asciiz "strncpy n=2 keeps the canary before the destination"
@@ -109,10 +127,18 @@
 	test_strlen (str_abc, 3, name_len_abc)
 	test_strlen (str_abc_newline, 4, name_len_newline)
 
-	test_strcmp (str_abc, str_abc, 0, name_cmp_equal)
-	test_strcmp (str_empty, str_empty, 0, name_cmp_empty)
+	test_strcmp (str_abc_x, str_abc_y, 0, name_cmp_equal)
+	test_strcmp (str_empty_x, str_empty_y, 0, name_cmp_empty)
 	test_strcmp (str_ab, str_abc, 0xffffffff, name_cmp_shorter) #-1, MARS rejects a minus sign in a macro argument
 	test_strcmp (str_abc, str_ab, 1, name_cmp_longer)
+	test_strcmp (str_abc, str_abd, 0xffffffff, name_cmp_less)
+	test_strcmp (str_abd, str_abc, 1, name_cmp_greater)
+	test_strcmp (str_b, str_abc, 1, name_cmp_first_greater)
+	test_strcmp (str_abc, str_b, 0xffffffff, name_cmp_first_less)
+	test_strcmp (str_empty, str_a, 0xffffffff, name_cmp_empty_first)
+	test_strcmp (str_a, str_empty, 1, name_cmp_empty_second)
+	test_strcmp (str_byte_80, str_byte_7f, 1, name_cmp_high_first)
+	test_strcmp (str_a, str_byte_80, 0xffffffff, name_cmp_high_second)
 
 	test_strncpy (2, expected_n2, name_n2_return, name_n2_dest, name_n2_low, name_n2_high)
 	test_strncpy (0, expected_n0, name_n0_return, name_n0_dest, name_n0_low, name_n0_high)

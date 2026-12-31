@@ -60,6 +60,7 @@ check_program 'menu strcat keeps the last of 15 characters' "3\n$a15\nXY\n0\n" "
 check_program 'menu strcat joins two 31-character strings' "3\n$a31\n$b31\n0\n" "Enter string 2: $a31$b31\$"
 check_program 'menu strlen "abc" prints 3' '1\nabc\n0\n' 'Enter string 1: 3$'
 check_program 'menu strcmp "abc" and "abc" shows 0' '2\nabc\nabc\n0\n' 'Enter string 2: 0$'
+check_program 'menu strcmp "abc" and "abd" shows -1' '2\nabc\nabd\n0\n' 'Enter string 2: -1$'
 check_program 'menu strcat "ab" + "cd" shows abcd' '3\nab\ncd\n0\n' 'Enter string 2: abcd$'
 check_program 'menu strncat "ab" + "cd" with n=1 shows abc' '4\nab\ncd\n1\n0\n' 'Enter n: abc$'
 check_program 'menu strncpy "abc" into "xxxxx" with n=2 shows abxxx' '5\nxxxxx\nabc\n2\n0\n' 'Enter n: abxxx$'
