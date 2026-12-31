@@ -28,6 +28,18 @@
 	expected_n0: .asciiz "xxxxx"
 	expected_n4: .byte 'a', 'b', 'c', 0, 'x', 0
 
+	#concatenation sources, each followed by non-zero bytes so a read past the terminator shows up
+	src_cd: .byte 'c', 'd', 0, 'q', 'r', 0
+	src_empty: .byte 0, 'q', 'r', 0
+	src_b31: .ascii "FGHIJKLMNOPQRSTUVWXYZ0123456789\0qr\0"
+	#initial and expected images: a destination between two "ZZZZ" canaries, 'x' after the terminator
+	img_ab: .ascii "ZZZZab\0xxxxxZZZZ"
+	img_empty: .ascii "ZZZZ\0xxxxxxxZZZZ"
+	img_abcd: .ascii "ZZZZabcd\0xxxZZZZ"
+	img_cd: .ascii "ZZZZcd\0xxxxxZZZZ"
+	img_a31: .ascii "ZZZZabcdefghijklmnopqrstuvwxyzABCDE\0xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxZZZZ"
+	img_a31_b31: .ascii "ZZZZabcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\0xZZZZ"
+
 	name_len_empty: .asciiz "strlen(\"\") returns 0"
 	name_len_abc: .asciiz "strlen(\"abc\") returns 3"
 	name_len_newline: .asciiz "strlen(\"abc\\n\") returns 4, counting the newline"
@@ -43,6 +55,16 @@
 	name_cmp_empty_second: .asciiz "strcmp(\"a\", \"\") returns 1"
 	name_cmp_high_first: .asciiz "strcmp(\"\\x80\", \"\\x7f\") returns 1, bytes are unsigned"
 	name_cmp_high_second: .asciiz "strcmp(\"a\", \"\\x80\") returns -1, bytes are unsigned"
+	name_cat_basic_return: .asciiz "strcat \"ab\" + \"cd\" returns the destination address"
+	name_cat_basic_mem: .asciiz "strcat \"ab\" + \"cd\" leaves the expected bytes and canaries"
+	name_cat_empty_src_return: .asciiz "strcat \"ab\" + \"\" returns the destination address"
+	name_cat_empty_src_mem: .asciiz "strcat \"ab\" + \"\" leaves the expected bytes and canaries"
+	name_cat_empty_dest_return: .asciiz "strcat \"\" + \"cd\" returns the destination address"
+	name_cat_empty_dest_mem: .asciiz "strcat \"\" + \"cd\" leaves the expected bytes and canaries"
+	name_cat_both_empty_return: .asciiz "strcat \"\" + \"\" returns the destination address"
+	name_cat_both_empty_mem: .asciiz "strcat \"\" + \"\" leaves the expected bytes and canaries"
+	name_cat_full_return: .asciiz "strcat of two 31-byte strings into 64 bytes returns the destination address"
+	name_cat_full_mem: .asciiz "strcat of two 31-byte strings into 64 bytes leaves the expected bytes and canaries"
 	name_n2_return: .asciiz "strncpy n=2 returns the destination address"
 	name_n2_dest: .asciiz "strncpy n=2 copies two bytes only"
 	name_n2_low: .asciiz "strncpy n=2 keeps the canary before the destination"
@@ -67,6 +89,9 @@
 
 	failures: .word 0
 
+	#kept last so that a runaway copy cannot clobber other test data
+	cat_area: .space 72
+
 # Calls strlen on a string and asserts its return value
 .macro test_strlen (%string, %expected, %name)
 	la $a0, %string
@@ -86,6 +111,28 @@
 	li $a1, %expected
 	la $a2, %name
 	jal assert_eq
+.end_macro
+
+# Loads %image into cat_area, concatenates %source onto the destination after the first canary and checks the result
+.macro test_concat (%routine, %image, %size, %source, %n, %expected, %name_return, %name_mem)
+	la $a0, %image
+	li $a1, %size
+	jal load_cat_area
+	la $a0, cat_area
+	addi $a0, $a0, 4
+	la $a1, %source
+	li $a2, %n
+	jal %routine
+	move $a0, $v0
+	la $a1, cat_area
+	addi $a1, $a1, 4
+	la $a2, %name_return
+	jal assert_eq
+	la $a0, cat_area
+	la $a1, %expected
+	li $a2, %size
+	la $a3, %name_mem
+	jal assert_mem
 .end_macro
 
 # Asserts that both canaries around the destination are untouched
@@ -140,6 +187,13 @@
 	test_strcmp (str_byte_80, str_byte_7f, 1, name_cmp_high_first)
 	test_strcmp (str_a, str_byte_80, 0xffffffff, name_cmp_high_second)
 
+	#strcat takes no n, so 0 is passed
+	test_concat (strcat, img_ab, 16, src_cd, 0, img_abcd, name_cat_basic_return, name_cat_basic_mem)
+	test_concat (strcat, img_ab, 16, src_empty, 0, img_ab, name_cat_empty_src_return, name_cat_empty_src_mem)
+	test_concat (strcat, img_empty, 16, src_cd, 0, img_cd, name_cat_empty_dest_return, name_cat_empty_dest_mem)
+	test_concat (strcat, img_empty, 16, src_empty, 0, img_empty, name_cat_both_empty_return, name_cat_both_empty_mem)
+	test_concat (strcat, img_a31, 72, src_b31, 0, img_a31_b31, name_cat_full_return, name_cat_full_mem)
+
 	test_strncpy (2, expected_n2, name_n2_return, name_n2_dest, name_n2_low, name_n2_high)
 	test_strncpy (0, expected_n0, name_n0_return, name_n0_dest, name_n0_low, name_n0_high)
 	test_strncpy (4, expected_n4, name_n4_return, name_n4_dest, name_n4_low, name_n4_high)
@@ -173,6 +227,18 @@ reset_dest: #copies the initial content back into dest (uses t0,t1,t2,t3)
 		addi $t1, $t1, 1
 		addi $t2, $t2, -1
 		bgtz $t2, loop_reset_dest
+	jr $ra
+
+
+load_cat_area: #copies a1 bytes from a0 into cat_area (uses t0,t2)
+	la $t0, cat_area
+	loop_load_cat_area:
+		lb $t2, 0($a0)
+		sb $t2, 0($t0)
+		addi $a0, $a0, 1
+		addi $t0, $t0, 1
+		addi $a1, $a1, -1
+		bgtz $a1, loop_load_cat_area
 	jr $ra
 
 

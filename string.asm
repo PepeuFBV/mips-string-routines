@@ -42,36 +42,30 @@ strcmp: #compares two strings byte by byte as unsigned values: -1 if the first s
 		
 		
 strcat: #takes 2 strings and appends the second to the end of the first
-	addi $sp, $sp, -12
-	sw $ra, 8($sp)
-	sw $s0, 4($sp)
-	sw $s1, 0($sp)
+	addi $sp, $sp, -8
+	sw $ra, 4($sp)
+	sw $s0, 0($sp)
 	
 	jal strlen #get the length of the first string (a0)
 	addi $s0, $v0, 0 #save the length of the first string in s0
 	
 	add $s0, $s0, $a0 #go to the end of the first string
 	
-	lb $s1, 0($a1) #load the first character of the second string
-	sb $s1, 0($s0) #store it at the end position of the first string
-	
 	loop_strcat: 
+		lb $t0, 0($a1) #next character of string 2
+		beq $t0, $0, end_strcat #if the character is '\0', go to the end
+		sb $t0, 0($s0) #store the character at the current position of string 1
 		addi $s0, $s0, 1 #next byte of string 1
 		addi $a1, $a1, 1 #next byte of string 2
-		
-		lb $s1, 0($a1) #next character of string 2
-		beq $s1, $0, end_strcat #if the character is '\0', go to the end
-		sb $s1, 0($s0) #store the character at the current position of string 1
 		j loop_strcat
 		
 	end_strcat:
 	sb $0, 0($s0) #store '\0' at the end of string 1
 	addi $v0, $a0, 0 #return the modified string 1
 			
-	lw $s1, 0($sp)
-	lw $s0, 4($sp)
-	lw $ra, 8($sp)
-	addi $sp, $sp, 12
+	lw $s0, 0($sp)
+	lw $ra, 4($sp)
+	addi $sp, $sp, 8
 	jr $ra #return to the caller
 	
 	
