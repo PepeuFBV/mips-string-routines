@@ -9,7 +9,7 @@ failed=0
 
 # MARS exits 0 on the step limit and on EOF at a read, so the exit code alone proves nothing
 run_mars() {
-	mars sm nc ae1 se1 "$step_limit" "$1" >"$work/out" 2>"$work/err"
+	mars nc ae1 se1 "$step_limit" "$@" >"$work/out" 2>"$work/err"
 }
 
 report_failure() {
@@ -20,7 +20,7 @@ report_failure() {
 }
 
 run_routine_tests() {
-	run_mars tests.asm </dev/null
+	run_mars sm tests.asm </dev/null
 	status=$?
 	last_line=$(grep -v '^$' "$work/out" | tail -n 1)
 	if [ "$status" -eq 0 ] && [ "$last_line" = "PASS" ]; then
@@ -32,7 +32,7 @@ run_routine_tests() {
 
 # Arguments: test name, program input in printf format, pattern for the result next to its prompt
 check_program() {
-	printf "$2" >"$work/in"
+	printf -- "$2" >"$work/in"
 	run_mars main.asm <"$work/in"
 	status=$?
 	if [ "$status" -eq 0 ] &&
@@ -45,7 +45,19 @@ check_program() {
 	fi
 }
 
+a15=abcdefghijklmno
+a31=abcdefghijklmnopqrstuvwxyzABCDE
+b31=FGHIJKLMNOPQRSTUVWXYZ0123456789
+
 run_routine_tests
+check_program 'menu rejects option 6' '6\n0\n' '^--> Invalid option$'
+check_program 'menu rejects option -1' '-1\n0\n' '^--> Invalid option$'
+check_program 'menu keeps working after an invalid option' '9\n1\nabc\n0\n' 'Enter string 1: 3$'
+check_program 'menu strlen of 15 characters prints 15' "1\n$a15\n0\n" 'Enter string 1: 15$'
+check_program 'menu strlen of 31 characters prints 31' "1\n$a31\n0\n" 'Enter string 1: 31$'
+check_program 'menu strlen truncates input to 31 characters' "1\n${a31}FGH\n0\n" 'Enter string 1: 31$'
+check_program 'menu strcat keeps the last of 15 characters' "3\n$a15\nXY\n0\n" "Enter string 2: ${a15}XY\$"
+check_program 'menu strcat joins two 31-character strings' "3\n$a31\n$b31\n0\n" "Enter string 2: $a31$b31\$"
 check_program 'menu strlen "abc" prints 3' '1\nabc\n0\n' 'Enter string 1: 3$'
 check_program 'menu strcmp "abc" and "abc" shows 0' '2\nabc\nabc\n0\n' 'Enter string 2: 0$'
 check_program 'menu strcat "ab" + "cd" shows abcd' '3\nab\ncd\n0\n' 'Enter string 2: abcd$'

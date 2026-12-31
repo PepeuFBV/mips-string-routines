@@ -12,7 +12,6 @@ strlen: #takes a string and counts its characters (uses t0,t1,t2)
 		addi $t2, $t2, 1 #add 1 to the counter (t2)
 		j loop_strlen #restart the loop
 	end_strlen:
-	addi $t2, $t2, -1 #subtract 1 from the counter
 	addi $v0, $t2, 0 #move the counter to $v0
 	jr $ra #return to the caller
 		
