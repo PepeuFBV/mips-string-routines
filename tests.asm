@@ -98,6 +98,31 @@
 	name_ncat_negative_return: .asciiz "strncat \"ab\" + \"cd\" n=-1 returns the destination address"
 	name_ncat_negative_mem: .asciiz "strncat \"ab\" + \"cd\" n=-1 leaves the expected bytes and canaries"
 
+	#strncpy images: n below, equal to and above the source length, never relying on zeroed memory
+	img_x: .ascii "ZZZZxxxxxxx\0ZZZZ"
+	img_ncpy1: .ascii "ZZZZcxxxxxx\0ZZZZ"
+	img_ncpy2: .ascii "ZZZZcdxxxxx\0ZZZZ"
+	img_ncpy3: .ascii "ZZZZcd\0xxxx\0ZZZZ"
+	img_ncpy6: .ascii "ZZZZcd\0\0\0\0x\0ZZZZ"
+	img_ncpy8: .ascii "ZZZZcd\0\0\0\0\0\0ZZZZ"
+	img_ncpy_empty4: .ascii "ZZZZ\0\0\0\0xxx\0ZZZZ"
+	name_ncpy1_return: .asciiz "strncpy \"cd\" n=1 returns the destination address"
+	name_ncpy1_mem: .asciiz "strncpy \"cd\" n=1 copies one byte and adds no terminator"
+	name_ncpy2_return: .asciiz "strncpy \"cd\" n=2 returns the destination address"
+	name_ncpy2_mem: .asciiz "strncpy \"cd\" n=2 copies two bytes and adds no terminator"
+	name_ncpy3_return: .asciiz "strncpy \"cd\" n=3 returns the destination address"
+	name_ncpy3_mem: .asciiz "strncpy \"cd\" n=3 copies the terminator"
+	name_ncpy6_return: .asciiz "strncpy \"cd\" n=6 returns the destination address"
+	name_ncpy6_mem: .asciiz "strncpy \"cd\" n=6 pads with zeros without reading past the source"
+	name_ncpy8_return: .asciiz "strncpy \"cd\" n=8 returns the destination address"
+	name_ncpy8_mem: .asciiz "strncpy \"cd\" n=8 fills the destination and keeps the canaries"
+	name_ncpy_empty_return: .asciiz "strncpy \"\" n=4 returns the destination address"
+	name_ncpy_empty_mem: .asciiz "strncpy \"\" n=4 writes four zeros"
+	name_ncpy_zero_return: .asciiz "strncpy \"cd\" n=0 returns the destination address"
+	name_ncpy_zero_mem: .asciiz "strncpy \"cd\" n=0 writes nothing"
+	name_ncpy_negative_return: .asciiz "strncpy \"cd\" n=-1 returns the destination address"
+	name_ncpy_negative_mem: .asciiz "strncpy \"cd\" n=-1 writes nothing"
+
 	msg_ok: .asciiz "ok - "
 	msg_not_ok: .asciiz "not ok - "
 	msg_expected: .asciiz ": expected "
@@ -226,6 +251,15 @@
 	test_concat (strncat, img_empty, 16, src_cd, 1, img_c, name_ncat_empty_dest_return, name_ncat_empty_dest_mem)
 	test_concat (strncat, img_a31, 72, src_b31, 1000, img_a31_b31, name_ncat_full_return, name_ncat_full_mem)
 	test_concat (strncat, img_ab, 16, src_cd, 0xffffffff, img_ab, name_ncat_negative_return, name_ncat_negative_mem) #n=-1
+
+	test_concat (strncpy, img_x, 16, src_cd, 1, img_ncpy1, name_ncpy1_return, name_ncpy1_mem)
+	test_concat (strncpy, img_x, 16, src_cd, 2, img_ncpy2, name_ncpy2_return, name_ncpy2_mem)
+	test_concat (strncpy, img_x, 16, src_cd, 3, img_ncpy3, name_ncpy3_return, name_ncpy3_mem)
+	test_concat (strncpy, img_x, 16, src_cd, 6, img_ncpy6, name_ncpy6_return, name_ncpy6_mem)
+	test_concat (strncpy, img_x, 16, src_cd, 8, img_ncpy8, name_ncpy8_return, name_ncpy8_mem)
+	test_concat (strncpy, img_x, 16, src_empty, 4, img_ncpy_empty4, name_ncpy_empty_return, name_ncpy_empty_mem)
+	test_concat (strncpy, img_x, 16, src_cd, 0, img_x, name_ncpy_zero_return, name_ncpy_zero_mem)
+	test_concat (strncpy, img_x, 16, src_cd, 0xffffffff, img_x, name_ncpy_negative_return, name_ncpy_negative_mem) #n=-1, keep last
 
 	lw $t0, failures
 	bne $t0, $0, exit_fail

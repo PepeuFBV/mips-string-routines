@@ -66,6 +66,11 @@ check_program 'menu strcat "ab" + "cd" shows abcd' '3\nab\ncd\n0\n' 'Enter strin
 check_program 'menu strncat "ab" + "cd" with n=1 shows abc' '4\nab\ncd\n1\n0\n' 'Enter n: abc$'
 check_program 'menu strncat "ab" + "cd" with n=-1 shows ab' '4\nab\ncd\n-1\n0\n' 'Enter n: ab$'
 check_program 'menu strncpy "abc" into "xxxxx" with n=2 shows abxxx' '5\nxxxxx\nabc\n2\n0\n' 'Enter n: abxxx$'
+check_program 'menu strncpy with n=-1 leaves string 1 unchanged' '5\nxxxxx\nabc\n-1\n0\n' 'Enter n: xxxxx$'
+check_program 'menu strncpy with the smallest integer as n leaves string 1 unchanged' '5\nxxxxx\nabc\n-2147483648\n0\n' 'Enter n: xxxxx$'
+check_program 'menu strncpy with n=1000 prints string 2' '5\nx\nabc\n1000\n0\n' 'Enter n: abc$'
+check_program 'menu strncpy with n=1000 keeps the program data intact' '5\nx\nabc\n1000\n1\nabc\n0\n' 'Enter string 1: 3$'
+check_program 'menu strncpy shows no bytes of an earlier run' "3\n$a31\n$b31\n5\nx\nabcdef\n4\n0\n" 'Enter n: abcd$'
 
 if [ "$failed" -ne 0 ]; then
 	echo "FAIL"

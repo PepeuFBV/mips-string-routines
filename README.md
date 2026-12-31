@@ -31,6 +31,8 @@ The program prints a menu with these options. Each string is limited to 31 chara
 | 4      | `strncat` | strings 1 and 2, then n  |
 | 5      | `strncpy` | strings 1 and 2, then n  |
 
+For `strncpy`, n of 0 or less leaves string 1 unchanged. If n is at most the length of string 2, no terminator is copied, so the rest of string 1 is printed after the copied characters. If n is larger, the result is string 2. The menu treats n above 63 as 63, which keeps the copy inside the 64-byte buffer for string 1.
+
 ## Tests
 
 In the dev container:
@@ -40,10 +42,6 @@ In the dev container:
 ```
 
 It runs the routine tests in `tests.asm` and a few checks of the menu program. GitHub Actions runs the same script on pull requests and on pushes to `main`.
-
-## Known issues
-
-- [#6](https://github.com/PepeuFBV/mips-string-routines/issues/6): `strncpy` does not zero-pad the destination, reads past the source terminator when n is larger than the source, and does not handle n < 0.
 
 ## License
 
