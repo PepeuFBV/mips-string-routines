@@ -1,0 +1,229 @@
+.include "string.asm"
+.globl main
+
+.data
+	str_empty: .asciiz ""
+	str_ab: .asciiz "ab"
+	str_abc: .asciiz "abc"
+
+	# The destination sits between two canaries, so keep these three lines together
+	canary_low: .byte 0x5a, 0x5a, 0x5a, 0x5a
+	dest: .asciiz "xxxxx"
+	canary_high: .byte 0x5a, 0x5a, 0x5a, 0x5a
+
+	canary_expected: .byte 0x5a, 0x5a, 0x5a, 0x5a
+	dest_initial: .asciiz "xxxxx"
+	expected_n2: .asciiz "abxxx"
+	expected_n0: .asciiz "xxxxx"
+	expected_n4: .byte 'a', 'b', 'c', 0, 'x', 0
+
+	name_cmp_equal: .asciiz "strcmp(\"abc\", \"abc\") returns 0"
+	name_cmp_empty: .asciiz "strcmp(\"\", \"\") returns 0"
+	name_cmp_shorter: .asciiz "strcmp(\"ab\", \"abc\") returns -1"
+	name_cmp_longer: .asciiz "strcmp(\"abc\", \"ab\") returns 1"
+	name_n2_return: .asciiz "strncpy n=2 returns the destination address"
+	name_n2_dest: .asciiz "strncpy n=2 copies two bytes only"
+	name_n2_low: .asciiz "strncpy n=2 keeps the canary before the destination"
+	name_n2_high: .asciiz "strncpy n=2 keeps the canary after the destination"
+	name_n0_return: .asciiz "strncpy n=0 returns the destination address"
+	name_n0_dest: .asciiz "strncpy n=0 leaves the destination unchanged"
+	name_n0_low: .asciiz "strncpy n=0 keeps the canary before the destination"
+	name_n0_high: .asciiz "strncpy n=0 keeps the canary after the destination"
+	name_n4_return: .asciiz "strncpy n=4 returns the destination address"
+	name_n4_dest: .asciiz "strncpy n=4 copies the source and its terminator"
+	name_n4_low: .asciiz "strncpy n=4 keeps the canary before the destination"
+	name_n4_high: .asciiz "strncpy n=4 keeps the canary after the destination"
+
+	msg_ok: .asciiz "ok - "
+	msg_not_ok: .asciiz "not ok - "
+	msg_expected: .asciiz ": expected "
+	msg_got: .asciiz ", got "
+	msg_offset: .asciiz " at offset "
+	msg_pass: .asciiz "PASS\n"
+	msg_fail: .asciiz "FAIL\n"
+	msg_newline: .asciiz "\n"
+
+	failures: .word 0
+
+# Calls strcmp on two strings and asserts its return value
+.macro test_strcmp (%first, %second, %expected, %name)
+	la $a0, %first
+	la $a1, %second
+	jal strcmp
+	move $a0, $v0
+	li $a1, %expected
+	la $a2, %name
+	jal assert_eq
+.end_macro
+
+# Asserts that both canaries around the destination are untouched
+.macro assert_canaries (%name_low, %name_high)
+	la $a0, canary_low
+	la $a1, canary_expected
+	li $a2, 4
+	la $a3, %name_low
+	jal assert_mem
+	la $a0, canary_high
+	la $a1, canary_expected
+	li $a2, 4
+	la $a3, %name_high
+	jal assert_mem
+.end_macro
+
+# Resets the destination, copies n bytes of "abc" into it and checks return value, bytes and canaries
+.macro test_strncpy (%n, %expected, %name_return, %name_dest, %name_low, %name_high)
+	jal reset_dest
+	la $a0, dest
+	la $a1, str_abc
+	li $a2, %n
+	jal strncpy
+	move $a0, $v0
+	la $a1, dest
+	la $a2, %name_return
+	jal assert_eq
+	la $a0, dest
+	la $a1, %expected
+	li $a2, 6
+	la $a3, %name_dest
+	jal assert_mem
+	assert_canaries (%name_low, %name_high)
+.end_macro
+
+.text
+	main:
+	test_strcmp (str_abc, str_abc, 0, name_cmp_equal)
+	test_strcmp (str_empty, str_empty, 0, name_cmp_empty)
+	test_strcmp (str_ab, str_abc, 0xffffffff, name_cmp_shorter) #-1, MARS rejects a minus sign in a macro argument
+	test_strcmp (str_abc, str_ab, 1, name_cmp_longer)
+
+	test_strncpy (2, expected_n2, name_n2_return, name_n2_dest, name_n2_low, name_n2_high)
+	test_strncpy (0, expected_n0, name_n0_return, name_n0_dest, name_n0_low, name_n0_high)
+	test_strncpy (4, expected_n4, name_n4_return, name_n4_dest, name_n4_low, name_n4_high)
+
+	lw $t0, failures
+	bne $t0, $0, exit_fail
+
+	li $v0, 4
+	la $a0, msg_pass
+	syscall
+	li $v0, 10
+	syscall
+
+	exit_fail:
+	li $v0, 4
+	la $a0, msg_fail
+	syscall
+	li $v0, 17 #exit with a status code
+	li $a0, 1
+	syscall
+
+
+reset_dest: #copies the initial content back into dest (uses t0,t1,t2,t3)
+	la $t0, dest_initial
+	la $t1, dest
+	li $t2, 6
+	loop_reset_dest:
+		lb $t3, 0($t0)
+		sb $t3, 0($t1)
+		addi $t0, $t0, 1
+		addi $t1, $t1, 1
+		addi $t2, $t2, -1
+		bgtz $t2, loop_reset_dest
+	jr $ra
+
+
+assert_eq: #a0 = actual, a1 = expected, a2 = test name (uses t0,t1)
+	move $t0, $a0
+	move $t1, $a1
+	bne $t0, $t1, fail_eq
+
+	li $v0, 4
+	la $a0, msg_ok
+	syscall
+	move $a0, $a2
+	syscall
+	la $a0, msg_newline
+	syscall
+	jr $ra
+
+	fail_eq:
+	li $v0, 4
+	la $a0, msg_not_ok
+	syscall
+	move $a0, $a2
+	syscall
+	la $a0, msg_expected
+	syscall
+	li $v0, 1
+	move $a0, $t1
+	syscall
+	li $v0, 4
+	la $a0, msg_got
+	syscall
+	li $v0, 1
+	move $a0, $t0
+	syscall
+	li $v0, 4
+	la $a0, msg_newline
+	syscall
+	j count_failure
+
+
+assert_mem: #a0 = actual address, a1 = expected address, a2 = length, a3 = test name (uses t0,t1,t2,t3,t4)
+	move $t0, $a0
+	move $t1, $a1
+	li $t2, 0 #offset
+	loop_assert_mem:
+		beq $t2, $a2, pass_mem
+		lbu $t3, 0($t0)
+		lbu $t4, 0($t1)
+		bne $t3, $t4, fail_mem
+		addi $t0, $t0, 1
+		addi $t1, $t1, 1
+		addi $t2, $t2, 1
+		j loop_assert_mem
+
+	pass_mem:
+	li $v0, 4
+	la $a0, msg_ok
+	syscall
+	move $a0, $a3
+	syscall
+	la $a0, msg_newline
+	syscall
+	jr $ra
+
+	fail_mem: #reports the first differing byte as a number
+	li $v0, 4
+	la $a0, msg_not_ok
+	syscall
+	move $a0, $a3
+	syscall
+	la $a0, msg_expected
+	syscall
+	li $v0, 1
+	move $a0, $t4
+	syscall
+	li $v0, 4
+	la $a0, msg_got
+	syscall
+	li $v0, 1
+	move $a0, $t3
+	syscall
+	li $v0, 4
+	la $a0, msg_offset
+	syscall
+	li $v0, 1
+	move $a0, $t2
+	syscall
+	li $v0, 4
+	la $a0, msg_newline
+	syscall
+	j count_failure
+
+
+count_failure: #adds one to the failure count and returns to the assertion's caller
+	lw $t0, failures
+	addi $t0, $t0, 1
+	sw $t0, failures
+	jr $ra
