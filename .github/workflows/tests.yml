@@ -1,0 +1,23 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the dev container image
+        run: docker build -t mips-string-routines .devcontainer
+
+      - name: Run the tests
+        run: docker run --rm --network none -u vscode -v "$PWD":/w:ro -w /w mips-string-routines ./run-tests.sh
