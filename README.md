@@ -56,6 +56,8 @@ The script calls `mars`, so the command must be on `PATH` when you run it outsid
 
 `.github/workflows/tests.yml` runs on pull requests and on pushes to `main`. It builds the image from `.devcontainer/` and runs `./run-tests.sh` in it, with no network access and the repository mounted read-only.
 
+The workflow runs with a read-only token, and its actions are pinned to full commit IDs. Dependabot checks every weekday for updates to them and proposes a release once it is a day old. A final `ci-ok` job passes only if the tests job succeeded. `main` changes only through pull requests that pass CI, and changes by anyone but the repository admin need the code owner's review.
+
 ## Calling the routines from another program
 
 The routines take their arguments in `$a0` to `$a2`, return their result in `$v0`, and are called with `jal`. This program prints the length of a string:
