@@ -21,3 +21,12 @@ jobs:
 
       - name: Run the tests
         run: docker run --rm --network none -u vscode -v "$PWD":/w:ro -w /w mips-string-routines ./run-tests.sh
+
+  ci-ok:
+    if: ${{ always() }} # a skipped required check would count as passed
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          RESULT: ${{ needs.tests.result }}
+        run: test "$RESULT" = success
