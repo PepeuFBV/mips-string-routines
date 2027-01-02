@@ -70,37 +70,35 @@ strcat: #takes 2 strings and appends the second to the end of the first
 	
 	
 strncat: #takes 2 strings and appends n characters of the second to the end of the first
-	addi $sp, $sp, -12
-	sw $ra, 8($sp)
-	sw $s0, 4($sp)
-	sw $s1, 0($sp)
+	blez $a2, return_dest_strncat #return immediately if n <= 0
+	addi $sp, $sp, -8
+	sw $ra, 4($sp)
+	sw $s0, 0($sp)
 	
 	jal strlen #get the length of string 1
 	addi $s0, $v0, 0 #load the length of string 1 into s0
 	
 	add $s0, $s0, $a0 #s0 = end position of string 1
 	
-	blez $a2, end_strncat #if n <= 0, append nothing
 	addi $t0, $0, 0 #counter
 	loop_strncat:
 		beq $t0, $a2, end_strncat #check whether counter == n (length to copy)
-		lb $s1, 0($a1) #next character of string 2
-		beq $s1, $0, end_strncat #stop at the end of string 2
-		sb $s1, 0($s0) #store the character at s0
+		lb $t1, 0($a1) #next character of string 2
+		beq $t1, $0, end_strncat #stop at the end of string 2
+		sb $t1, 0($s0) #store the character at s0
 		addi $s0, $s0, 1 #next byte
 		addi $a1, $a1, 1 #next byte
 		addi $t0, $t0, 1 #counter + 1
 		j loop_strncat
 		
 	end_strncat:
-		
 	sb $0, 0($s0) #store '\0' at the end of the string
-	addi $v0, $a0, 0 #return the modified string 1
-			
-	lw $s1, 0($sp)
-	lw $s0, 4($sp)
-	lw $ra, 8($sp)
-	addi $sp, $sp, 12
+	lw $s0, 0($sp)
+	lw $ra, 4($sp)
+	addi $sp, $sp, 8
+
+	return_dest_strncat:
+	addi $v0, $a0, 0 #return the destination address
 	jr $ra
 	
 	

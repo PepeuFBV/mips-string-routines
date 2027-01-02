@@ -81,14 +81,14 @@ The path in `.include` is relative to the file that contains it. If the `.includ
 
 ## Function contracts
 
-The table lists every register each routine writes, and the stack it uses. Registers not listed keep their values: `$a3`, `$s2` to `$s7`, `$t3` to `$t9` and `$at`. `$ra` and `$sp` have their values back when a routine returns.
+The table lists every register each routine writes, and the stack it uses. Registers not listed keep their values: `$a3`, `$s1` to `$s7`, `$t3` to `$t9` and `$at`. `$ra` and `$sp` have their values back when a routine returns.
 
 | Routine   | Arguments                    | Returns in `$v0`                 | Overwrites                                                     | Saves and restores | Stack                 |
 |-----------|------------------------------|----------------------------------|----------------------------------------------------------------|--------------------|-----------------------|
 | `strlen`  | `$a0` string                 | Length, not counting the `\0`    | `$t0` to `$t2`, `$v0`                                          | nothing            | none                  |
 | `strcmp`  | `$a0`, `$a1` strings 1 and 2 | -1, 0 or 1                       | `$t0`, `$t1`, `$v0`, `$a0` and `$a1` (both advance)            | nothing            | none                  |
 | `strcat`  | `$a0` dest, `$a1` source     | `$a0` (the dest address)         | `$t0` to `$t2`, `$v0`, `$a1` (advances); calls `strlen`        | `$s0`, `$ra`       | 8 bytes, restored     |
-| `strncat` | `$a0` dest, `$a1` source, `$a2` n | `$a0` (the dest address)    | `$t0` to `$t2`, `$v0`, `$a1` (advances); calls `strlen`        | `$s0`, `$s1`, `$ra` | 12 bytes, restored   |
+| `strncat` | `$a0` dest, `$a1` source, `$a2` n | `$a0` (the dest address)    | `$v0` and, when n > 0, `$t0` to `$t2` and `$a1` (advances) | `$s0`, `$ra` when n > 0 | 8 bytes when n > 0, restored |
 | `strncpy` | `$a0` dest, `$a1` source, `$a2` n | `$a0` (the dest address)    | `$t0`, `$t1`, `$v0`, `$a0` and `$a1` (advance when n > 0)      | nothing            | none                  |
 
 Edge cases and overlapping buffers:
@@ -108,7 +108,7 @@ Edge cases and overlapping buffers:
   - `strncat`: `strlen(dest) + min(n, strlen(src)) + 1`.
   - `strncpy`: n bytes. It writes no `\0` when `strlen(src)` is n or more.
 - A string is a sequence of bytes that ends at the first `\0`. Bytes are compared as unsigned values.
-- `strcat` and `strncat` use stack space below `$sp`, so `$sp` must point to writable memory. The other routines use no stack.
+- `strcat` requires writable stack space below `$sp`. `strncat` has the same requirement when n > 0.
 - Addresses are not checked for NULL or for invalid memory. Calling `strlen` with 0 as the string stops MARS with `address out of range 0x00000000`.
 - Differences from standard C:
   - `strcmp` returns exactly -1, 0 or 1. C only guarantees the sign.
